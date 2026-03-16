@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CYVERNA Lead Tracker</title>
+<style>
+:root{
+  --cy-navy:#0A2540;--cy-gold:#C49A2C;--cy-gold-light:#F5E6B8;--cy-navy-light:#E8EEF5;
+  --bg:#ffffff;--bg2:#f7f8fa;--bg3:#f0f2f5;
+  --text:#1a1a1a;--text2:#6b7280;--text3:#9ca3af;
+  --border:#e5e7eb;--border2:#d1d5db;
+  --radius:8px;--radius-lg:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;}
+.page{max-width:1400px;margin:0 auto;padding:20px 16px;}
+.cy-header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:var(--cy-navy);border-radius:var(--radius-lg);margin-bottom:16px;box-shadow:0 2px 8px rgba(10,37,64,.18);}
+.cy-logo-text{color:#fff;font-size:18px;font-weight:600;letter-spacing:.4px;}
+.cy-logo-sub{color:var(--cy-gold);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.cy-add-btn{background:var(--cy-gold);color:var(--cy-navy);border:none;padding:9px 20px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;}
+.cy-add-btn:hover{opacity:.88;}
+.stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;}
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:500px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--bg);border-radius:var(--radius);padding:12px 14px;text-align:center;border:1px solid var(--border);}
+.stat-label{font-size:11px;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.stat-val{font-size:22px;font-weight:600;color:var(--text);}
+.stat-card.won .stat-val{color:#0F6E56;}
+.stat-card.lost .stat-val{color:#A32D2D;}
+.stat-card.neg .stat-val{color:#854F0B;}
+.stat-card.rev .stat-val{color:#0F6E56;font-size:16px;}
+
+/* FORM */
+.form-panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:16px;display:none;}
+.form-panel.open{display:block;}
+.form-title{font-size:15px;font-weight:600;color:var(--cy-navy);margin-bottom:16px;border-bottom:2.5px solid var(--cy-gold);padding-bottom:8px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+.form-group.half{grid-column:span 2;}
+@media(max-width:600px){.form-group.half{grid-column:1/-1;}}
+.form-label{font-size:11.5px;color:var(--text2);letter-spacing:.3px;font-weight:500;}
+.form-input{padding:8px 11px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);font-size:13px;color:var(--text);transition:border-color .15s;width:100%;}
+.form-input:focus{outline:none;border-color:var(--cy-navy);}
+
+/* SERVICE PICKER */
+.svc-picker{border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden;max-height:220px;overflow-y:auto;}
+.svc-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+.svc-item:last-child{border-bottom:none;}
+.svc-item:hover{background:var(--cy-navy-light);}
+.svc-item.selected{background:#EEF3F9;}
+.svc-item-left{display:flex;align-items:center;gap:9px;}
+.svc-item-left input[type=checkbox]{width:14px;height:14px;accent-color:var(--cy-navy);cursor:pointer;}
+.svc-name{font-size:13px;font-weight:500;}
+.svc-desc{font-size:11px;color:var(--text2);}
+.svc-price{font-size:12px;color:var(--cy-gold);font-weight:600;white-space:nowrap;}
+
+/* PRICE SUMMARY */
+.price-summary{background:var(--bg2);border-radius:var(--radius);padding:12px 14px;font-size:12.5px;border:1px solid var(--border);}
+.price-row{display:flex;justify-content:space-between;padding:3px 0;color:var(--text2);}
+.price-row.svc-row{color:var(--text);font-size:12px;}
+.price-row.gst-row{color:#854F0B;}
+.price-row.total-row{border-top:1px solid var(--border2);margin-top:6px;padding-top:7px;font-weight:600;font-size:13px;color:var(--text);}
+.price-empty{color:var(--text3);font-size:12px;text-align:center;padding:8px 0;}
+
+/* FORM ACTIONS */
+.form-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end;}
+.btn-cancel{padding:8px 18px;border-radius:var(--radius);border:1px solid var(--border2);background:transparent;font-size:13px;cursor:pointer;color:var(--text2);}
+.btn-cancel:hover{background:var(--bg2);}
+.btn-save{padding:8px 22px;border-radius:var(--radius);border:none;background:var(--cy-navy);color:#fff;font-size:13px;cursor:pointer;font-weight:600;}
+.btn-save:hover{background:#0d2f50;}
+
+/* FILTERS */
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--bg);font-size:12px;cursor:pointer;color:var(--text2);transition:all .15s;}
+.filter-btn:hover{border-color:var(--cy-navy);color:var(--cy-navy);}
+.filter-btn.active{background:var(--cy-navy);color:#fff;border-color:var(--cy-navy);}
+.filter-search{flex:1;min-width:160px;padding:7px 11px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);font-size:13px;color:var(--text);}
+.filter-search:focus{outline:none;border-color:var(--cy-navy);}
+.export-btn{padding:6px 14px;border-radius:var(--radius);border:1px solid var(--cy-gold);background:transparent;font-size:12px;cursor:pointer;color:var(--cy-gold);font-weight:500;margin-left:auto;}
+.export-btn:hover{background:var(--cy-gold-light);}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.04);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead tr{background:var(--cy-navy);}
+th{padding:10px 11px;color:#fff;font-weight:500;white-space:nowrap;text-align:left;font-size:11.5px;letter-spacing:.3px;}
+td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg2);}
+.svc-tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;margin:1px 2px 1px 0;background:var(--cy-navy-light);color:var(--cy-navy);white-space:nowrap;font-weight:500;}
+.price-line{font-size:11px;color:var(--text2);white-space:nowrap;line-height:1.7;}
+.p-sub{font-weight:500;color:var(--text);}
+.p-gst{color:#854F0B;font-size:11.5px;}
+.p-total{font-weight:500;}
+.p-final{font-weight:600;color:#0F6E56;}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap;}
+.badge-New{background:#E6F1FB;color:#185FA5;}
+.badge-Qualified{background:#EEEDFE;color:#534AB7;}
+.badge-Won{background:#EAF3DE;color:#3B6D11;}
+.badge-Lost{background:#FCEBEB;color:#A32D2D;}
+.badge-Negotiation{background:#FAEEDA;color:#854F0B;}
+.act-btn{background:none;border:1px solid var(--border2);border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:var(--text2);margin:0 2px;}
+.act-btn:hover{background:var(--bg2);}
+.act-del:hover{background:#FCEBEB;color:#A32D2D;border-color:#A32D2D;}
+.empty{text-align:center;padding:44px;color:var(--text2);font-size:13px;}
+.sno{font-weight:500;color:var(--text2);}
+.won-banner{text-align:right;font-size:13px;color:var(--text2);margin-top:10px;padding-right:4px;}
+.won-banner span{font-weight:600;color:#0F6E56;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="cy-header">
+    <div>
+      <div class="cy-logo-text">CYVERNA Enterprise Solutions</div>
+      <div class="cy-logo-sub">Lead Management System</div>
+    </div>
+    <button class="cy-add-btn" onclick="openForm()">+ Add Lead</button>
+  </div>
+
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="form-panel" id="formPanel">
+    <div class="form-title" id="formTitle">Add New Lead</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" type="date" id="fDate"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Client Name *</label>
+        <input class="form-input" type="text" id="fName" placeholder="Company or person name"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mobile No</label>
+        <input class="form-input" type="tel" id="fMobile" placeholder="10-digit mobile"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email ID</label>
+        <input class="form-input" type="email" id="fEmail" placeholder="client@email.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deal Status</label>
+        <select class="form-input" id="fStatus">
+          <option>New</option><option>Qualified</option><option>Negotiation</option><option>Won</option><option>Lost</option>
+        </select>
+      </div>
+      <div class="form-group half">
+        <label class="form-label">Services Required (select one or more)</label>
+        <div class="svc-picker" id="svcPicker"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pricing Summary</label>
+        <div class="price-summary" id="priceSummary"><div class="price-empty">Select services above</div></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Final Selling Price (₹)</label>
+        <input class="form-input" type="number" id="fFinalPrice" placeholder="Override if discounted"/>
+        <div style="font-size:11px;color:var(--text2);margin-top:3px;">Auto-filled with GST total. Edit to apply discount.</div>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Remarks</label>
+        <input class="form-input" type="text" id="fRemarks" placeholder="Notes, source, follow-up info..."/>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="cancelForm()">Cancel</button>
+      <button class="btn-save" onclick="saveLead()">Save Lead</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div id="filterBtns"></div>
+    <input class="filter-search" type="text" id="searchBox" placeholder="Search by name, mobile, email..." oninput="render()"/>
+    <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>S.No</th><th>Date</th><th>Client Name</th><th>Mobile No</th><th>Email ID</th>
+          <th>Services Required</th><th>Per-Service Price</th>
+          <th>Subtotal</th><th>GST @18%</th><th>Total (incl. GST)</th>
+          <th>Final Selling Price</th><th>Remarks</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div class="won-banner" id="wonBanner"></div>
+</div>
+
+<script>
+const SERVICES=[
+  {id:'cs',name:'CyberShield™',desc:'Cybersecurity Audit & Compliance',price:25000},
+  {id:'ec',name:'EduCore™',desc:'AI-Powered EdTech Platform',price:35000},
+  {id:'crm',name:'BusinessFlow CRM™',desc:'CRM & Business Automation',price:30000},
+  {id:'dpe',name:'Digital Presence Engine™',desc:'Website & Digital Marketing',price:20000},
+  {id:'cai',name:'Conversational AI™',desc:'AI Chatbot Platform',price:40000},
+  {id:'mrs',name:'MotionReach Studio™',desc:'Video & Motion Graphics',price:15000},
+  {id:'vai',name:'VoiceDesk AI™',desc:'AI Voice Solutions',price:45000},
+  {id:'sai',name:'SmartOrder AI™',desc:'AI Order Management',price:38000},
+  {id:'lia',name:'LinkedIn Audit Report',desc:'Professional LinkedIn Audit',price:8000},
+  {id:'ina',name:'Instagram Audit Report',desc:'Instagram Profile Audit',price:8000},
+  {id:'cp',name:'Company Profile Design',desc:'Branded Company Profile',price:12000},
+  {id:'wd',name:'Website Development',desc:'Custom Website Development',price:25000},
+];
+const STATUSES=['All','New','Qualified','Negotiation','Won','Lost'];
+const GST=0.18;
+const fmt=n=>'₹'+Number(n).toLocaleString('en-IN');
+const today=()=>new Date().toISOString().slice(0,10);
+
+let leads=JSON.parse(localStorage.getItem('cy_leads')||'[]');
+if(leads.length===0){
+  leads=[
+    {id:1,date:'2026-03-10',name:'Priya Tech Solutions',mobile:'9876543210',email:'priya@priyatech.in',services:['cs','dpe'],subtotal:45000,gst:8100,total:53100,finalPrice:50000,remarks:'Urgent requirement',status:'Qualified'},
+    {id:2,date:'2026-03-14',name:'Rehab Buddy Pvt. Ltd.',mobile:'9845612300',email:'contact@rehabbuddy.in',services:['lia','ina','cp'],subtotal:28000,gst:5040,total:33040,finalPrice:30000,remarks:'Referred by partner',status:'Won'},
+  ];
+  save();
+}
+
+let nextId=Math.max(0,...leads.map(l=>l.id))+1;
+let editId=null;
+let activeFilter='All';
+let selectedSvcs=[];
+
+function save(){localStorage.setItem('cy_leads',JSON.stringify(leads));}
+
+function calcPrices(svcs){
+  const sub=SERVICES.filter(s=>svcs.includes(s.id)).reduce((a,s)=>a+s.price,0);
+  const g=Math.round(sub*GST);
+  return{subtotal:sub,gst:g,total:sub+g};
+}
+
+function buildSvcPicker(){
+  const d=document.getElementById('svcPicker');
+  d.innerHTML=SERVICES.map(s=>`
+    <div class="svc-item${selectedSvcs.includes(s.id)?' selected':''}" onclick="toggleSvc('${s.id}')">
+      <div class="svc-item-left">
+        <input type="checkbox" ${selectedSvcs.includes(s.id)?'checked':''} onclick="event.stopPropagation();toggleSvc('${s.id}')"/>
+        <div><div class="svc-name">${s.name}</div><div class="svc-desc">${s.desc}</div></div>
+      </div>
+      <div class="svc-price">${fmt(s.price)}</div>
+    </div>`).join('');
+}
+
+function buildPriceSummary(){
+  const sel=SERVICES.filter(s=>selectedSvcs.includes(s.id));
+  const ps=document.getElementById('priceSummary');
+  if(sel.length===0){ps.innerHTML='<div class="price-empty">Select services above</div>';return;}
+  const{subtotal,gst,total}=calcPrices(selectedSvcs);
+  ps.innerHTML=sel.map(s=>`<div class="price-row svc-row"><span>${s.name}</span><span>${fmt(s.price)}</span></div>`).join('')+
+    `<div class="price-row"><span>Subtotal</span><span>${fmt(subtotal)}</span></div>`+
+    `<div class="price-row gst-row"><span>GST @ 18%</span><span>${fmt(gst)}</span></div>`+
+    `<div class="price-row total-row"><span>Total (incl. GST)</span><span>${fmt(total)}</span></div>`;
+  document.getElementById('fFinalPrice').value=total;
+}
+
+function toggleSvc(id){
+  if(selectedSvcs.includes(id))selectedSvcs=selectedSvcs.filter(x=>x!==id);
+  else selectedSvcs.push(id);
+  buildSvcPicker();buildPriceSummary();
+}
+
+function openForm(id){
+  editId=id||null;
+  const fp=document.getElementById('formPanel');
+  fp.classList.add('open');
+  document.getElementById('formTitle').textContent=id?'Edit Lead':'Add New Lead';
+  if(id){
+    const l=leads.find(x=>x.id===id);
+    document.getElementById('fDate').value=l.date;
+    document.getElementById('fName').value=l.name;
+    document.getElementById('fMobile').value=l.mobile;
+    document.getElementById('fEmail').value=l.email;
+    document.getElementById('fStatus').value=l.status;
+    document.getElementById('fRemarks').value=l.remarks||'';
+    document.getElementById('fFinalPrice').value=l.finalPrice;
+    selectedSvcs=[...l.services];
+  }else{
+    document.getElementById('fDate').value=today();
+    ['fName','fMobile','fEmail','fRemarks','fFinalPrice'].forEach(x=>document.getElementById(x).value='');
+    document.getElementById('fStatus').value='New';
+    selectedSvcs=[];
+  }
+  buildSvcPicker();buildPriceSummary();
+  fp.scrollIntoView({behavior:'smooth'});
+}
+
+function cancelForm(){document.getElementById('formPanel').classList.remove('open');editId=null;selectedSvcs=[];}
+
+function saveLead(){
+  const name=document.getElementById('fName').value.trim();
+  if(!name){alert('Client name is required.');return;}
+  const{subtotal,gst,total}=calcPrices(selectedSvcs);
+  const fp=Number(document.getElementById('fFinalPrice').value)||total;
+  const entry={
+    id:editId||nextId,
+    date:document.getElementById('fDate').value,
+    name,
+    mobile:document.getElementById('fMobile').value,
+    email:document.getElementById('fEmail').value,
+    services:[...selectedSvcs],
+    subtotal,gst,total,
+    finalPrice:fp,
+    remarks:document.getElementById('fRemarks').value,
+    status:document.getElementById('fStatus').value
+  };
+  if(editId){leads=leads.map(x=>x.id===editId?entry:x);}
+  else{leads.push(entry);nextId++;}
+  save();cancelForm();render();
+}
+
+function deleteLead(id){if(confirm('Delete this lead?')){leads=leads.filter(x=>x.id!==id);save();render();}}
+
+function buildFilters(){
+  const counts={All:leads.length};
+  leads.forEach(l=>{counts[l.status]=(counts[l.status]||0)+1;});
+  document.getElementById('filterBtns').innerHTML=STATUSES.map(s=>
+    `<button class="filter-btn${activeFilter===s?' active':''}" onclick="setFilter('${s}')">${s}${counts[s]?' ('+counts[s]+')':''}</button>`
+  ).join(' ');
+}
+
+function setFilter(f){activeFilter=f;render();}
+
+function buildStats(){
+  const c={New:0,Qualified:0,Negotiation:0,Won:0,Lost:0};
+  leads.forEach(l=>{if(c[l.status]!==undefined)c[l.status]++;});
+  const wonRev=leads.filter(x=>x.status==='Won').reduce((a,x)=>a+(x.finalPrice||0),0);
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total Leads</div><div class="stat-val">${leads.length}</div></div>
+    <div class="stat-card"><div class="stat-label">New</div><div class="stat-val">${c.New}</div></div>
+    <div class="stat-card"><div class="stat-label">Qualified</div><div class="stat-val">${c.Qualified}</div></div>
+    <div class="stat-card neg"><div class="stat-label">Negotiation</div><div class="stat-val">${c.Negotiation}</div></div>
+    <div class="stat-card won"><div class="stat-label">Won</div><div class="stat-val">${c.Won}</div></div>
+    <div class="stat-card lost"><div class="stat-label">Lost</div><div class="stat-val">${c.Lost}</div></div>`;
+  document.getElementById('wonBanner').innerHTML=wonRev>0?`Won revenue: <span>${fmt(wonRev)}</span>`:'';
+}
+
+function render(){
+  buildStats();buildFilters();
+  const q=document.getElementById('searchBox').value.toLowerCase().trim();
+  let rows=leads.filter(l=>{
+    if(activeFilter!=='All'&&l.status!==activeFilter)return false;
+    if(q&&!l.name.toLowerCase().includes(q)&&!l.mobile.includes(q)&&!l.email.toLowerCase().includes(q))return false;
+    return true;
+  });
+  const tbody=document.getElementById('tableBody');
+  if(rows.length===0){tbody.innerHTML=`<tr><td colspan="14" class="empty">No leads found. Click "+ Add Lead" to get started.</td></tr>`;return;}
+  tbody.innerHTML=rows.map((l,i)=>{
+    const svcs=SERVICES.filter(s=>l.services.includes(s.id));
+    return`<tr>
+      <td class="sno">${i+1}</td>
+      <td style="white-space:nowrap">${l.date.split('-').reverse().join('/')}</td>
+      <td style="font-weight:500;min-width:120px">${l.name}</td>
+      <td style="white-space:nowrap">${l.mobile||'—'}</td>
+      <td style="font-size:11.5px;color:var(--text2);min-width:140px">${l.email||'—'}</td>
+      <td style="min-width:160px">${svcs.map(s=>`<span class="svc-tag">${s.name}</span>`).join('')||'—'}</td>
+      <td style="min-width:150px">${svcs.map(s=>`<div class="price-line">${s.name.replace('™','')}: ${fmt(s.price)}</div>`).join('')||'—'}</td>
+      <td style="white-space:nowrap" class="p-sub">${fmt(l.subtotal||0)}</td>
+      <td style="white-space:nowrap" class="p-gst">${fmt(l.gst||0)}</td>
+      <td style="white-space:nowrap" class="p-total">${fmt(l.total||0)}</td>
+      <td style="white-space:nowrap" class="p-final">${fmt(l.finalPrice||0)}</td>
+      <td style="min-width:120px;font-size:12px;color:var(--text2)">${l.remarks||'—'}</td>
+      <td><span class="badge badge-${l.status}">${l.status}</span></td>
+      <td style="white-space:nowrap">
+        <button class="act-btn" onclick="openForm(${l.id})">Edit</button>
+        <button class="act-btn act-del" onclick="deleteLead(${l.id})">Del</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function exportCSV(){
+  const headers=['S.No','Date','Client Name','Mobile','Email','Services','Subtotal','GST @18%','Total (incl GST)','Final Price','Remarks','Status'];
+  const rows=leads.map((l,i)=>{
+    const svcs=SERVICES.filter(s=>l.services.includes(s.id)).map(s=>s.name).join(' | ');
+    return[i+1,l.date,l.name,l.mobile,l.email,svcs,l.subtotal,l.gst,l.total,l.finalPrice,l.remarks||'',l.status].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const csv=[headers.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='CYVERNA_Leads_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+render();
+</script>
+</body>
+</html>
